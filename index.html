@@ -110,6 +110,7 @@ input[type=checkbox]{accent-color:var(--ctl)}
 .empty-group{padding:28px 14px;color:var(--ink-2);text-align:center}
 
 .list{list-style:none;margin:0;padding:0}
+.grp + .list{border-left:4px solid transparent}
 .task{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:4px 14px;align-items:center;padding:7px 14px;border-top:1px solid var(--rule-soft)}
 .task:hover{background:var(--panel-2)}
 .task:hover .x{opacity:1}
@@ -117,9 +118,9 @@ input[type=checkbox]{accent-color:var(--ctl)}
 .task .title{cursor:text;overflow-wrap:anywhere;border-radius:3px;padding:1px 4px;margin:-1px -4px}
 .task .title:hover{box-shadow:inset 0 0 0 1px var(--rule)}
 .task.done .title{text-decoration:line-through;color:var(--ink-3)}
-.task.leaving{animation:leave .25s ease-in forwards}
+.task.leaving,.card.leaving{animation:leave .25s ease-in forwards}
 @keyframes leave{to{opacity:0;transform:translateX(16px)}}
-@media (prefers-reduced-motion:reduce){.task.leaving{animation:none;opacity:.35}}
+@media (prefers-reduced-motion:reduce){.task.leaving,.card.leaving{animation:none;opacity:.35}}
 .proj{border:0;background:none;padding:0;font-size:14px;color:var(--ink-2);cursor:pointer;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .proj:hover{color:var(--ctl);text-decoration:underline}
 .due{font-family:var(--font-c);font-stretch:75%;font-size:16px;white-space:nowrap;cursor:pointer;border-radius:3px;padding:1px 5px;text-align:right;min-width:118px;color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -135,6 +136,66 @@ input.inline[type=date]{width:150px}
   .task .due{grid-column:3;grid-row:1;min-width:0}
   .task .x{grid-column:3;grid-row:2;justify-self:end;opacity:1}
 }
+
+/* Week planner: drag a task's grip onto a day to set its due date.
+   Grey at rest; control blue appears only while a drag is in progress. */
+.plan{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--rule)}
+.slot{display:flex;flex-direction:column;gap:1px;padding:5px 9px 6px;border:1px solid var(--rule-soft);border-radius:3px;background:var(--panel-2);min-width:0}
+.slot .sl{font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .sn{font-family:var(--font-c);font-stretch:75%;font-size:24px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+.slot .sn.zero{color:var(--ink-3);font-weight:500}
+.slot.today .sl{color:var(--ink);font-weight:600}
+.slot.nodate{border-style:dashed}
+body.dragging .slot{border:1px dashed var(--ctl)}
+body.dragging .slot.current{opacity:.5}
+.slot.over{background:var(--ctl-soft);border:1px solid var(--ctl) !important;box-shadow:inset 0 0 0 1px var(--ctl)}
+.slot.landed{animation:land .8s ease-out}
+@keyframes land{from{background:var(--ctl-soft);border-color:var(--ctl)}}
+@media (max-width:640px){.plan{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+.lead{display:flex;align-items:center;gap:6px}
+.grip{width:18px;height:22px;margin-left:-6px;padding:1px 4px;flex:none;cursor:grab;touch-action:none;opacity:.45;
+  background:radial-gradient(circle,var(--ink-2) 1.25px,transparent 1.75px) 0 0/5px 5px;background-origin:content-box;background-clip:content-box}
+.task:hover .grip{opacity:1}
+.grip.off{visibility:hidden}
+body.dragging,body.dragging *{cursor:grabbing !important;user-select:none}
+.task.drag-src{opacity:.4}
+.ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;max-width:min(340px,80vw);padding:6px 12px 7px;background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--ctl);border-radius:3px;box-shadow:0 10px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghost small{display:block;color:var(--ink-2);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.slot.landed{animation:none}}
+
+/* Week board: one column per day, task cards under the day they're due */
+body[data-view=week] .wrap{max-width:none;padding-left:24px;padding-right:24px}
+/* Columns wrap onto further rows when they don't fit, so the board never scrolls sideways */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:8px;padding:10px}
+.col{display:flex;flex-direction:column;min-width:0;min-height:200px;background:var(--panel-2);border:1px solid var(--rule-soft);border-radius:4px}
+.col-head{display:flex;align-items:baseline;gap:7px;margin:0;padding:11px 12px 9px;font-family:var(--font-c);font-stretch:75%;font-size:22px;line-height:1.1;font-weight:600;color:var(--ink-2)}
+.col-head .cd{font-family:var(--font);font-stretch:normal;font-size:14px;font-weight:500;color:var(--ink-3);white-space:nowrap}
+.col-head .gc{margin-left:auto;font-size:18px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.col.today .col-head{color:var(--ink)}
+.col.today{border-top:3px solid var(--ink-2)}
+.col.overdue .col-head{color:var(--alarm)}
+.col.overdue{border-top:3px solid var(--alarm)}
+.col.nodate{border-style:dashed}
+body.dragging .col[data-drop]{border-color:var(--ctl);border-style:dashed}
+body.dragging .col[data-drop].current{opacity:.55}
+.col.over{background:var(--ctl-soft);border:1px solid var(--ctl) !important;box-shadow:inset 0 0 0 1px var(--ctl)}
+.col.landed{animation:land .8s ease-out}
+.cards{list-style:none;margin:0;padding:0 8px 10px;display:flex;flex-direction:column;gap:7px;flex:1}
+.card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;padding:11px 12px 12px;background:var(--panel);border:1px solid var(--rule);border-radius:3px;cursor:grab;font-size:16px;line-height:1.35}
+.card:hover{border-color:var(--ink-3)}
+.card.late{border-left:4px solid var(--alarm);padding-left:9px}
+.card input[type=checkbox]{margin:2px 0 0;width:18px;height:18px;cursor:pointer}
+.card .ct{overflow-wrap:anywhere;font-weight:500}
+.card .cm{grid-column:2;display:flex;flex-wrap:wrap;gap:0 10px;font-size:14px;color:var(--ink-2)}
+.card .proj{font-size:14px;text-align:left;max-width:100%;white-space:normal}
+.card.done{cursor:default;background:transparent}
+.card.done .ct{text-decoration:line-through;color:var(--ink-3)}
+.card .grip{position:absolute;top:10px;right:6px;margin:0}
+@media (hover:hover) and (pointer:fine){.card .grip{display:none}}
+@media (hover:none),(pointer:coarse){.card{cursor:default;padding-right:30px}}
+@media (max-width:640px){body[data-view=week] .wrap{padding-left:12px;padding-right:12px}.board{grid-template-columns:1fr}.col{min-height:96px}}
+@media (prefers-reduced-motion:reduce){.col.landed{animation:none}}
 
 /* Health indicators: shape + colour, like HMI alarm symbols */
 .ind{display:inline-block;width:11px;height:11px;flex:none}
@@ -240,6 +301,7 @@ details summary{cursor:pointer;color:var(--ink-2);font-size:14px;margin-top:14px
   <div class="bar-row">
     <nav class="views" role="tablist">
       <button class="view-tab" role="tab" data-act="view" data-key="tasks" id="tabTasks">All tasks</button>
+      <button class="view-tab" role="tab" data-act="view" data-key="week" id="tabWeek">Week</button>
       <button class="view-tab" role="tab" data-act="view" data-key="projects" id="tabProjects">Projects</button>
     </nav>
     <section class="toolbar" id="toolbar"></section>
@@ -286,7 +348,7 @@ const STANDARD_TASKS = [
 
 /* ---------- State ---------- */
 const KEY = 'projectTracker.v1';
-let state = loadLocal();
+let state;   // loaded in Init, after the helpers loadLocal() depends on are defined
 const ui = {
   view: lsGet(KEY+'.view') || 'tasks',
   search:'', health:'all', sort:'attention', showArchived:false,
@@ -515,12 +577,14 @@ function renderStats(){
 /* ---------- Toolbar ---------- */
 function renderToolbar(){
   $('#tabTasks').setAttribute('aria-selected', ui.view==='tasks');
+  $('#tabWeek').setAttribute('aria-selected', ui.view==='week');
+  document.body.dataset.view = ui.view;
   $('#tabProjects').setAttribute('aria-selected', ui.view==='projects');
   $('#tabTasks').innerHTML = `All tasks<span class="vn">${allOpenTasks().length}</span>`;
   $('#tabProjects').innerHTML = `Projects<span class="vn">${liveProjects().length}</span>`;
-  const search = `<input type="search" id="search" placeholder="${ui.view==='tasks'?'Search tasks':'Search projects, clients, sites, job numbers'}" value="${esc(ui.search)}" aria-label="Search">`;
+  const search = `<input type="search" id="search" placeholder="${ui.view!=='projects'?'Search tasks':'Search projects, clients, sites, job numbers'}" value="${esc(ui.search)}" aria-label="Search">`;
   $('#toolbar').classList.toggle('wide', ui.view === 'projects');
-  if(ui.view === 'tasks'){
+  if(ui.view !== 'projects'){
     $('#toolbar').innerHTML = search + `
       <select id="taskProject" aria-label="Filter by project"><option value="all">All projects</option>${liveProjects().map(p=>`<option value="${p.id}" ${ui.taskProject===p.id?'selected':''}>${esc(p.name||'Untitled project')}</option>`).join('')}</select>
       <label class="check"><input type="checkbox" id="showDone" ${ui.showDone?'checked':''}> Show completed</label>`;
@@ -537,8 +601,11 @@ function renderToolbar(){
 
 /* ---------- Task rows (shared by All tasks view and project dialog) ---------- */
 function taskRow(t, p, showProject){
+  const box = `<input type="checkbox" data-act="toggle-task" data-pid="${p.id}" data-tid="${t.id}" ${t.done?'checked':''} aria-label="Complete ${esc(t.title)}">`;
+  // The grip only appears in the All tasks view, where the week planner is
+  const grip = `<span class="grip${t.done?' off':''}" data-pid="${p.id}" data-tid="${t.id}" title="Drag onto a day to reschedule" aria-hidden="true"></span>`;
   return `<li class="task ${t.done?'done':''}">
-    <input type="checkbox" data-act="toggle-task" data-pid="${p.id}" data-tid="${t.id}" ${t.done?'checked':''} aria-label="Complete ${esc(t.title)}">
+    ${showProject ? `<span class="lead">${grip}${box}</span>` : box}
     <span class="title" data-act="edit-title" data-pid="${p.id}" data-tid="${t.id}" title="Click to rename">${esc(t.title)}</span>
     ${showProject ? `<button class="proj" data-act="open" data-id="${p.id}" title="Open project">${esc(p.name||'Untitled project')}</button>` : '<span></span>'}
     <span class="due" data-act="edit-due" data-pid="${p.id}" data-tid="${t.id}" title="${t.done ? '' : 'Click to change the due date'}">${t.done ? 'Done ' + esc(fmtDate(t.doneAt)) : dueText(t.due)}</span>
@@ -547,6 +614,15 @@ function taskRow(t, p, showProject){
 }
 
 /* ---------- All tasks view ---------- */
+function quickAdd(projs){
+  const defaultPid = ui.taskProject !== 'all' ? ui.taskProject : (getP(ui.lastProject) && !getP(ui.lastProject).archived ? ui.lastProject : projs[0]?.id);
+  return `<form class="quick-add" data-form="quick-task">
+      <input name="title" placeholder="Add a task" required autocomplete="off" aria-label="New task">
+      <select name="pid" aria-label="Project">${projs.map(p=>`<option value="${p.id}" ${p.id===defaultPid?'selected':''}>${esc(p.name||'Untitled project')}</option>`).join('')}</select>
+      <input name="due" type="date" aria-label="Due date">
+      <button class="btn primary">Add task</button>
+    </form>`;
+}
 function renderTasksView(){
   const projs = liveProjects();
   if(!state.projects.length) return emptyState();
@@ -555,13 +631,7 @@ function renderTasksView(){
   const rows = scope.flatMap(p => p.tasks.map(t => ({t,p})))
     .filter(({t,p}) => !q || (t.title + ' ' + p.name + ' ' + p.client).toLowerCase().includes(q));
   const groups = BUCKETS.filter(([k]) => (ui.bucket ? k === ui.bucket : true) && (k !== 'done' || ui.showDone));
-  const defaultPid = ui.taskProject !== 'all' ? ui.taskProject : (getP(ui.lastProject) && !getP(ui.lastProject).archived ? ui.lastProject : projs[0]?.id);
-  let html = projs.length ? `<form class="quick-add" data-form="quick-task">
-      <input name="title" placeholder="Add a task" required autocomplete="off" aria-label="New task">
-      <select name="pid" aria-label="Project">${projs.map(p=>`<option value="${p.id}" ${p.id===defaultPid?'selected':''}>${esc(p.name||'Untitled project')}</option>`).join('')}</select>
-      <input name="due" type="date" aria-label="Due date">
-      <button class="btn primary">Add task</button>
-    </form>` : '';
+  let html = projs.length ? quickAdd(projs) + planStrip(scope) : '';
   let any = false;
   for(const [k, label] of groups){
     let items = rows.filter(({t}) => bucketOf(t) === k);
@@ -574,6 +644,130 @@ function renderTasksView(){
   if(!any) html += `<div class="empty-group">${rows.length || ui.bucket || q ? 'No tasks match.' : 'No tasks yet. Add one above.'}</div>`;
   $('#main').innerHTML = `<div class="panel">${html}</div>`;
 }
+
+/* ---------- Week planner ---------- */
+// Today plus the next WEEK_DAYS working days; Saturdays and Sundays are skipped
+const isWeekend = d => d.getDay() === 0 || d.getDay() === 6;
+function planDays(){
+  const out = [new Date()], d = new Date();
+  while(out.length <= WEEK_DAYS){ d.setDate(d.getDate() + 1); if(!isWeekend(d)) out.push(new Date(d)); }
+  return out;
+}
+// The day a task shows under: its due date, or the next working day if it falls on a weekend.
+// '' for no date; undefined when it's overdue or beyond the planner.
+function planSlot(t){
+  if(!t.due) return '';
+  if(t.due < today()) return undefined;
+  return planDays().map(iso).find(x => x >= t.due);
+}
+function planStrip(scope){
+  const open = scope.flatMap(p => openTasks(p));
+  const count = date => open.filter(t => planSlot(t) === date).length;
+  const slot = (date, label, cls, full) => { const n = count(date);
+    return `<div class="slot ${cls}" data-drop data-date="${date}" title="${esc(full)}: ${plural(n,'open task')}">
+      <span class="sl">${esc(label)}</span><span class="sn${n ? '' : ' zero'}">${n}</span></div>`; };
+  return `<div class="plan" aria-label="Open tasks due each day this week">${planDays().map((d, i) => {
+      const date = iso(d);
+      const label = i === 0 ? 'Today' : d.toLocaleDateString(undefined, {weekday:'short', day:'numeric'});
+      return slot(date, label, i === 0 ? 'today' : '', d.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'}));
+    }).join('')}${slot('', 'No date', 'nodate', 'No due date')}</div>`;
+}
+
+/* ---------- Week view: task cards under the day they're due ---------- */
+function weekCard(t, p){
+  const late = !t.done && t.due && t.due < today();
+  const due = t.due && new Date(t.due + 'T00:00'), slot = planSlot(t);
+  const when = late ? `<span class="is-late">${plural(days(t.due, today()),'day')} late</span>`
+             : t.due && slot === undefined ? `<span>${esc(fmtDate(t.due))}</span>`      // in Later
+             : due && slot !== t.due ? `<span>Due ${esc(due.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'}))}</span>` : '';  // weekend date shown under Monday
+  return `<li class="card${t.done?' done':''}${late?' late':''}" data-pid="${p.id}" data-tid="${t.id}">
+    <input type="checkbox" data-act="toggle-task" data-pid="${p.id}" data-tid="${t.id}" ${t.done?'checked':''} aria-label="Complete ${esc(t.title)}">
+    <span class="ct">${esc(t.title)}</span>
+    <span class="cm"><button class="proj" data-act="open" data-id="${p.id}" title="Open project">${esc(p.name || 'Untitled project')}</button>${when}</span>
+    ${t.done ? '' : `<span class="grip" data-pid="${p.id}" data-tid="${t.id}" aria-hidden="true"></span>`}
+  </li>`;
+}
+function renderWeekView(){
+  if(!state.projects.length) return emptyState();
+  const projs = liveProjects(), q = ui.search.trim().toLowerCase();
+  const rows = projs.filter(p => ui.taskProject === 'all' || p.id === ui.taskProject)
+    .flatMap(p => p.tasks.map(t => ({t,p})))
+    .filter(({t,p}) => (!t.done || ui.showDone) && (!q || (t.title + ' ' + p.name + ' ' + p.client).toLowerCase().includes(q)));
+  const week = planDays(), td = today(), last = iso(week[week.length - 1]);
+  // date === undefined: a column you can drag from but not onto (Overdue, Later)
+  const col = (cls, head, sub, items, date) => `<section class="col ${cls}"${date !== undefined ? ` data-drop data-date="${date}"` : ''}>
+      <h3 class="col-head">${esc(head)}${sub ? `<span class="cd">${esc(sub)}</span>` : ''}<span class="gc">${items.filter(x => !x.t.done).length}</span></h3>
+      <ul class="cards">${items.sort((a,b) => a.t.done - b.t.done || byDue(a.t,b.t)).map(({t,p}) => weekCard(t,p)).join('')}</ul></section>`;
+  const late = rows.filter(({t}) => !t.done && t.due && t.due < td);
+  const later = rows.filter(({t}) => !t.done && t.due > last);
+  let html = late.length ? col('overdue', 'Overdue', '', late) : '';
+  week.forEach((d, i) => {
+    const date = iso(d);
+    html += col(i === 0 ? 'today' : '', i === 0 ? 'Today' : d.toLocaleDateString(undefined, {weekday:'short'}),
+      d.toLocaleDateString(undefined, {month:'short', day:'numeric'}), rows.filter(({t}) => planSlot(t) === date), date);
+  });
+  if(later.length) html += col('later', 'Later', '', later);
+  html += col('nodate', 'No date', '', rows.filter(({t}) => !t.due), '');
+  $('#main').innerHTML = `<div class="panel">${projs.length ? quickAdd(projs) : ''}<div class="board">${html}</div></div>`;
+}
+
+/* Pointer-based drag so it works with mouse, pen and touch.
+   Rows drag by their grip; week cards drag from anywhere with a mouse, or by the grip on touch screens. */
+const drag = {src:null};
+const dropAt = (x, y) => document.elementFromPoint(x, y)?.closest('[data-drop]') || null;
+function dragTo(el){
+  if(drag.target === el) return;
+  drag.target?.classList.remove('over'); drag.target = el; el?.classList.add('over');
+}
+// Scroll the page while the pointer rests near the top or bottom edge, to reach days out of view
+function edgeScroll(){
+  if(!drag.on) return;
+  const y = drag.ly, E = 48, V = 14, dy = y < E ? -V : y > innerHeight - E ? V : 0;
+  if(dy){ const s = scrollY; scrollBy(0, dy); if(scrollY !== s) dragTo(dropAt(drag.lx, y)); }
+  drag.raf = requestAnimationFrame(edgeScroll);
+}
+function endDrag(commit){
+  const {target, pid, tid, on} = drag;
+  cancelAnimationFrame(drag.raf);
+  drag.ghost?.remove(); drag.row?.classList.remove('drag-src'); dragTo(null);
+  document.body.classList.remove('dragging');
+  Object.assign(drag, {src:null, ghost:null, row:null, on:false});
+  if(!commit || !on || !target) return;
+  const {t} = findTask(pid, tid), date = target.dataset.date;
+  if(!t || t.due === date || planSlot(t) === date) return;   // dropped back where it already shows
+  t.due = date; save(); refresh();
+  toast(date ? `Rescheduled to ${fmtDate(date)}: ${t.title}` : `Due date cleared: ${t.title}`);
+  document.querySelectorAll(`[data-drop][data-date="${date}"]`).forEach(el => el.classList.add('landed'));
+}
+document.addEventListener('pointerdown', e => {
+  if(e.button !== 0) return;
+  let g = e.target.closest('.grip:not(.off)');
+  if(!g && e.pointerType !== 'touch' && !e.target.closest('input,button')) g = e.target.closest('.card:not(.done)');
+  if(!g) return;
+  e.preventDefault();
+  Object.assign(drag, {src:g, pid:g.dataset.pid, tid:g.dataset.tid, x:e.clientX, y:e.clientY, on:false, target:null});
+  g.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if(!drag.src) return;
+  drag.lx = e.clientX; drag.ly = e.clientY;
+  if(!drag.on){
+    if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+    const {p, t} = findTask(drag.pid, drag.tid); if(!t) return endDrag(false);
+    drag.on = true; drag.row = drag.src.closest('.task, .card'); drag.row?.classList.add('drag-src');
+    document.body.classList.add('dragging');
+    document.querySelectorAll('[data-drop]').forEach(s => s.classList.toggle('current', s.dataset.date === planSlot(t)));
+    drag.ghost = Object.assign(document.createElement('div'), {className:'ghost'});
+    drag.ghost.innerHTML = `${esc(t.title)}<small>${esc(p.name || 'Untitled project')}</small>`;
+    document.body.appendChild(drag.ghost);
+    drag.raf = requestAnimationFrame(edgeScroll);
+  }
+  drag.ghost.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 10}px)`;
+  dragTo(dropAt(e.clientX, e.clientY));
+});
+document.addEventListener('pointerup', () => { if(drag.src) endDrag(true); });
+document.addEventListener('pointercancel', () => { if(drag.src) endDrag(false); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && drag.on){ e.preventDefault(); endDrag(false); } });
 
 /* ---------- Projects view ---------- */
 function emptyState(){
@@ -627,7 +821,7 @@ function renderProjectsView(){
   $('#main').innerHTML = list.length ? `<div class="panel">${list.map(projectRow).join('')}</div>` : `<div class="empty">No projects match these filters.</div>`;
 }
 
-function renderMain(){ ui.view === 'tasks' ? renderTasksView() : renderProjectsView(); }
+function renderMain(){ (({week:renderWeekView, projects:renderProjectsView})[ui.view] || renderTasksView)(); }
 function renderAll(){ renderStats(); renderToolbar(); renderMain(); }
 function refresh(){ renderAll(); if($('#detail').open) renderDetail(); }
 
@@ -832,7 +1026,7 @@ document.addEventListener('click', async e => {
       const {t} = findTask(el.dataset.pid, el.dataset.tid); if(!t) break;
       t.done = el.checked; t.doneAt = t.done ? today() : null; save();
       const row = el.closest('.task, li');
-      const leaves = t.done && !(ui.view === 'tasks' && ui.showDone && !$('#detail').open);
+      const leaves = t.done && !(ui.view !== 'projects' && ui.showDone && !$('#detail').open);
       if(leaves && row) row.classList.add('leaving');
       if(t.done) toast(`Completed: ${t.title}`);
       setTimeout(refresh, leaves ? 260 : 0); break;
@@ -935,6 +1129,7 @@ $('#importFile').addEventListener('change', async e => {
 });
 
 /* ---------- Init ---------- */
+state = loadLocal();
 { const t = lsGet(KEY+'.theme'); if(t) document.documentElement.dataset.theme = t; }
 renderAll(); renderStorage();
 initFile();
